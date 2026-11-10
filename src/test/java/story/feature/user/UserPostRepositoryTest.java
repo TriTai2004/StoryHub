@@ -93,6 +93,28 @@ class UserPostRepositoryTest {
         assertEquals(3, posts.findByAuthor_Id(author.getId(), page).getTotalElements());
     }
 
+    @Test
+    void specificationSkipsEmptyTermsAndSearchesLiteralWildcardsWithoutPlace() {
+        User author = user();
+        Post match = post(author, Post.Visibility.PUBLIC, Post.ModerationStatus.VISIBLE);
+        match.setContent("Coffee 50%_!");
+        post(author, Post.Visibility.PRIVATE, Post.ModerationStatus.VISIBLE);
+        post(author, Post.Visibility.PUBLIC, Post.ModerationStatus.HIDDEN);
+        Post other = post(author, Post.Visibility.PUBLIC, Post.ModerationStatus.VISIBLE);
+        other.setContent("Coffee 500xx");
+        em.flush();
+        em.clear();
+        var page = PageRequest.of(0, 1, Sort.by("id"));
+        var empty = new story.feature.post.filter.PostFilter(null, " ", null, "", author.getId(), null, null, null);
+        assertEquals(2, posts.findAll(story.feature.post.filter.PostSpecification.from(empty), page).getTotalElements());
+        var search = new story.feature.post.filter.PostFilter(" COFFEE ", "50%_!", null, null, author.getId(), null, null, null);
+        var result = posts.findAll(story.feature.post.filter.PostSpecification.from(search), page);
+        assertEquals(1, result.getTotalElements());
+        assertEquals(match.getId(), result.getContent().getFirst().getId());
+        var mismatch = new story.feature.post.filter.PostFilter("coffee", null, "does-not-match", null, author.getId(), null, null, null);
+        assertTrue(posts.findAll(story.feature.post.filter.PostSpecification.from(mismatch), page).isEmpty());
+    }
+
     private User user() {
         User user = new User();
         user.setUsername("test_" + UUID.randomUUID().toString().replace("-", ""));

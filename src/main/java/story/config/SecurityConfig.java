@@ -97,9 +97,10 @@ public class SecurityConfig {
                     .requestMatchers(HttpMethod.GET, "/api/v1/auth/csrf").permitAll()
                     .requestMatchers("/api/v1/users/me", "/api/v1/users/me/**").authenticated()
                     .requestMatchers(HttpMethod.GET, "/api/v1/users/{userId}", "/api/v1/users/{userId}/posts").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/v1/posts", "/api/v1/posts/{postId}").permitAll()
                     .requestMatchers("/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
 
-					.requestMatchers("/api/admin/**")
+					.requestMatchers("/api/admin/**", "/api/v1/admin/**")
 					.hasRole("ADMIN")
 
 					.anyRequest().authenticated())
